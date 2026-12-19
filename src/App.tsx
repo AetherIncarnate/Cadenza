@@ -38,7 +38,6 @@ import Backdrop, { defaults } from "./Backdrop";
 import Dialogs from "./Dialogs";
 import art from "./afterglow.jpg";
 import song from "./afterglow.mp3";
-import "@fontsource-variable/manrope";
 const verse = `The evening falls in violet\nStreetlights flicker into view\nI hear the city breathing\nEvery road leads back to you\nThe air is getting colder\nBut your hand is warm in mine\nWe leave the world behind us\nSomewhere on the other side\nA little closer to the sky\nWhere the night moves slow\nThe colors fade into the dark\nBut I still feel you here\nWe're chasing the afterglow\nWhere the light meets the sea\nAnd everything we used to know\nIs drifting back to me\nHold on to this feeling\nDon't let the silence in\nWe watch the stars awaken\nAs the world begins to spin\nI know the night won't last\nBut we can take it slow\nA little closer to the sky\nWhere the night moves slow\nThe colors fade into the dark\nBut I still feel you here\nWe're chasing the afterglow\nWhere the light meets the sea\nAnd everything we used to know\nIs drifting back to me\nThe morning finds us here\nWith nothing left to say\nI keep a little sunlight\nFor another rainy day\nWe're chasing the afterglow\nTill the last light fades away`;
 const sample = {
   id: "sample",
