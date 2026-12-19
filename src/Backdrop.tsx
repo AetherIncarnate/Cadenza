@@ -202,7 +202,7 @@ export default function Backdrop({ track, options, update }: any) {
         k = new Kawarp(c, {
           transitionDuration: 1700,
           blurPasses: 6,
-          saturation: 1.15,
+          saturation: 1.32,
           tintIntensity: 0,
         });
       else m = metal(c);
