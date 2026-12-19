@@ -201,11 +201,13 @@ export function usePlayer(
     };
     a.onerror = async () => {
       if (!alive()) return;
-      if (t.file && !tried) {
+      if ((t.file || t.sample) && !tried) {
         tried = true;
         buffer();
         try {
-          let b = await decode(t.file);
+          let raw: Blob =
+            t.file || (await fetch(t.sample).then((r) => r.blob()));
+          let b = await decode(raw);
           if (alive()) source(URL.createObjectURL(wav(b)));
           return;
         } catch {}
