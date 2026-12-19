@@ -7,6 +7,7 @@ import {
   FilePenLine,
 } from "lucide-react";
 import { romanize, type Line } from "./lyrics";
+import { AmMotionController } from "./amMotion";
 const explicit = /\b(fuck\w*|shit\w*|bitch\w*|asshole|cunt|bastard|dick)\b/i;
 export function Verse({
   track,
@@ -22,6 +23,7 @@ export function Verse({
     [roman, setRoman] = useState<string[]>([]),
     [warning, warn] = useState("");
   let box = useRef<HTMLDivElement>(null);
+  let am = useRef<AmMotionController | null>(null);
   let lines = useMemo<Line[]>(
     () => track.lines?.filter((l: Line) => o.backing || !l.bg) || [],
     [track.lines, o.backing],
@@ -31,6 +33,16 @@ export function Verse({
   for (let i = 0; i < lines.length; i++)
     if (lines[i].t !== null && lines[i].t! <= time) active = i;
   let timed = lines[0]?.t != null;
+  let onArr = lines.map((l, i) =>
+    timed &&
+    (i === active ||
+      l.t === lines[active]?.t ||
+      ((l.bg ||
+        lines[active]?.bg ||
+        (l.agent && l.agent !== lines[active]?.agent)) &&
+        l.t! <= time &&
+        time < l.e!)),
+  );
   useEffect(() => {
     setRoman([]);
     warn("");
@@ -51,6 +63,34 @@ export function Verse({
     manual(false);
     if (box.current) box.current.scrollTop = 0;
   }, [lines]);
+  // AM lyric animation engine (ported from am-lyrics): sync after every
+  // render so word wipes/springs track playback time and seeks.
+  useEffect(() => {
+    if (o.mode !== "AM" || !timed || !box.current) {
+      am.current?.destroy();
+      return;
+    }
+    if (!am.current) am.current = new AmMotionController();
+    let onIdx: number[] = [];
+    onArr.forEach((v, i) => {
+      if (v) onIdx.push(i);
+    });
+    am.current.sync(
+      box.current,
+      onIdx,
+      time * 1000,
+      `${o.size}|${expanded}|${o.align}|${o.voices}`,
+    );
+    if (playing) am.current.release();
+    else am.current.hold();
+  });
+  useEffect(
+    () => () => {
+      am.current?.destroy();
+      am.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     let el = box.current;
     if (!el || free || !timed) return;
@@ -168,15 +208,7 @@ export function Verse({
           style={{ "--text": o.size / 32 } as any}
         >
           {lines.map((l, i) => {
-            let on =
-              timed &&
-              (i === active ||
-                l.t === lines[active]?.t ||
-                ((l.bg ||
-                  lines[active]?.bg ||
-                  (l.agent && l.agent !== lines[active]?.agent)) &&
-                  l.t! <= time &&
-                  time < l.e!));
+            let on = onArr[i];
             let dist = Math.abs(i - active),
               lit = !timed || on,
               op = lit ? 1 : dist <= 1 ? 0.52 : dist === 2 ? 0.38 : 0.28,
@@ -208,7 +240,7 @@ export function Verse({
                 }}
               >
                 {o.voices && l.agent && <small>{l.agent} </small>}
-                {on && l.words.length
+                {o.mode === "AM" && l.words.length
                   ? l.words.map((w, j) => {
                       let frac = Math.min(
                           1,
@@ -219,10 +251,12 @@ export function Verse({
                         ),
                         soft =
                           o.soften && w.e! - w.t > 1 && frac > 0 && frac < 1;
-                      let chars = Array.from(w.text);
                       return (
                         <span
                           key={j}
+                          className="amword"
+                          data-t={w.t}
+                          data-e={w.e ?? ""}
                           style={{
                             filter: soft ? "blur(.65px)" : undefined,
                             textDecoration:
@@ -231,39 +265,41 @@ export function Verse({
                                 : undefined,
                           }}
                         >
-                          {o.mode === "AM" ? (
-                            chars.map((ch, k) => {
-                              let p = Math.min(
-                                1,
-                                Math.max(
-                                  0,
-                                  Math.pow(frac, 0.86) * chars.length - k,
-                                ),
-                              );
-                              return (
-                                <span
-                                  key={k}
-                                  style={{
-                                    backgroundImage: `linear-gradient(90deg, white ${p * 100}%, #ffffff65 ${p * 100}%)`,
-                                    backgroundClip: "text",
-                                    color: "transparent",
-                                  }}
-                                >
-                                  {ch}
-                                </span>
-                              );
-                            })
-                          ) : (
+                          {w.text}
+                        </span>
+                      );
+                    })
+                  : on && l.words.length
+                    ? l.words.map((w, j) => {
+                        let frac = Math.min(
+                            1,
+                            Math.max(
+                              0,
+                              (time - w.t) / Math.max(0.02, w.e! - w.t),
+                            ),
+                          ),
+                          soft =
+                            o.soften && w.e! - w.t > 1 && frac > 0 && frac < 1;
+                        return (
+                          <span
+                            key={j}
+                            style={{
+                              filter: soft ? "blur(.65px)" : undefined,
+                              textDecoration:
+                                o.underline && explicit.test(w.text)
+                                  ? "underline"
+                                  : undefined,
+                            }}
+                          >
                             <span
                               className={frac > 0 && frac < 1 ? "current" : ""}
                               style={{ opacity: time >= w.t ? 1 : 0.45 }}
                             >
                               {w.text}
                             </span>
-                          )}
-                        </span>
-                      );
-                    })
+                          </span>
+                        );
+                      })
                   : o.underline
                     ? l.text
                         .split(/(\s+)/)

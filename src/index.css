@@ -1368,3 +1368,109 @@ textarea {
 .content button[title] {
   flex-shrink: 0;
 }
+
+/* ===== AM mode: lyric animation ported from am-lyrics (MPL-2.0, see public/NOTICES.txt) ===== */
+.AM {
+  --char-rise-y: -2px;
+  --am-lyrics-lift: 1;
+  --word-inactive-color: #ffffff65;
+}
+.AM .line .amword {
+  display: inline-block;
+  white-space: pre-wrap;
+  vertical-align: baseline;
+}
+.AM .line.active .amword {
+  color: var(--word-inactive-color);
+}
+/* Final whole-word rise held by CSS once the WAAPI spring completes. */
+.AM .line.active .amword.word-started {
+  transform: translateY(calc(var(--char-rise-y) * var(--am-lyrics-lift)));
+}
+/* Masked wipe (preferred path): dim ::after base + bright ::before sweep. */
+.AM .line.active .amword.masked-word-wipe {
+  position: relative;
+  color: #fff;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-text-fill-color: transparent;
+}
+.AM .line.active .amword.masked-word-wipe::after {
+  content: attr(data-wipe-text);
+  content: attr(data-wipe-text) / "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: inherit;
+  box-sizing: border-box;
+  white-space: inherit;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.AM .line.active .amword.masked-word-wipe::before {
+  content: attr(data-wipe-text);
+  content: attr(data-wipe-text) / "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: inherit;
+  box-sizing: border-box;
+  white-space: inherit;
+  color: #fff;
+  -webkit-text-fill-color: currentColor;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(100% - var(--wipe-gradient-width, 0.75em)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(100% - var(--wipe-gradient-width, 0.75em)),
+    transparent 100%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-clip: no-clip;
+  mask-clip: no-clip;
+  -webkit-mask-origin: content-box;
+  mask-origin: content-box;
+  -webkit-mask-size: calc(
+      var(--word-wipe-width, 1ch) + var(--wipe-gradient-width, 0.75em)
+    )
+    calc(100% + 0.5em);
+  mask-size: calc(
+      var(--word-wipe-width, 1ch) + var(--wipe-gradient-width, 0.75em)
+    )
+    calc(100% + 0.5em);
+  -webkit-mask-position: var(--word-wipe-position, 0 50%);
+  mask-position: var(--word-wipe-position, 0 50%);
+}
+/* Drop the gradient mask pass once a fragment is fully lit. */
+.AM .line.active .amword.masked-word-wipe.wipe-complete::before {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Fallback wipe: feathered gradient swept with background-position. */
+.AM .line.active .amword.shared-word-wipe:not(.masked-word-wipe) {
+  color: #fff;
+  -webkit-text-fill-color: transparent;
+  background-color: var(--word-inactive-color);
+  background-image: linear-gradient(
+    90deg,
+    #fff 0%,
+    #fff calc(100% - var(--wipe-gradient-width, 0.75em)),
+    transparent 100%
+  );
+  background-size: calc(
+      var(--word-wipe-width, 1ch) + var(--wipe-gradient-width, 0.75em)
+    )
+    100%;
+  background-repeat: no-repeat;
+  background-clip: text;
+  -webkit-background-clip: text;
+}
