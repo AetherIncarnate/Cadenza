@@ -26,7 +26,6 @@ import {
   X,
   Minimize,
   FileAudio,
-  Disc3,
   Airplay,
   MessageSquareQuote,
 } from "lucide-react";
@@ -552,6 +551,10 @@ function Player({ rows }: any) {
         {seekBar}
         <div className="times">
           <time>{clock(now)}</time>
+          <span className="lossless" aria-hidden="true">
+            <AudioLines />
+            Lossless
+          </span>
           <time>{duration ? "-" + clock(duration - now) : "--:--"}</time>
         </div>
       </div>
@@ -654,7 +657,10 @@ function Player({ rows }: any) {
                   dialog(current.id ? "Track details" : "Import music")
                 }
               >
-                <Disc3 />
+                <span className="phtext">
+                  <b>{current.title}</b>
+                  <small>{current.artist || "Unknown artist"}</small>
+                </span>
               </button>
             )}
             <div className="credit">

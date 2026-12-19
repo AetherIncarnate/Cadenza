@@ -259,6 +259,35 @@ nav .selected {
   opacity: 0.5;
   stroke-width: 0.8;
 }
+.placeholder .phtext {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10%;
+  text-align: center;
+  min-width: 0;
+}
+.placeholder .phtext b {
+  font-size: clamp(24px, 3.2vw, 46px);
+  font-weight: 780;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  color: #fdfcff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.placeholder .phtext small {
+  font-size: clamp(15px, 1.6vw, 24px);
+  font-weight: 620;
+  color: #ffffffa8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
 .credit {
   margin-top: clamp(16px, 2.1vh, 24px);
   gap: 10px;
@@ -432,16 +461,90 @@ h1 {
 .line small {
   font-size: 0.72em;
 }
-.Spicy .active {
-  text-shadow: 0 0 24px #e8d8ff70;
-}
-.Spicy .current {
+/* ——— Spicy: word animation ported from beautiful-lyrics ———
+   Each sung word carries a background-clip:text gradient whose bright band
+   sweeps with --gp, a spring-driven lift/scale, and a glow whose blur/alpha
+   ride --gb/--go (all written by spicyMotion.ts). */
+.Spicy .line .blw {
   display: inline-block;
-  transform: translateY(-0.09em) scale(1.045);
-  text-shadow: 0 0 12px white;
+  white-space: pre;
+  position: relative;
 }
-.Metro .current {
-  color: var(--accent);
+.Spicy .line.active .blw {
+  --gp: -20%;
+  --gb: 4px;
+  --go: 0%;
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.85) var(--gp),
+    rgba(255, 255, 255, 0.5) calc(var(--gp) + 20%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 var(--gb) rgba(255, 255, 255, var(--go));
+}
+
+/* ——— Metro: Braccato word animation (better-lyrics/braccato, MIT) ———
+   The inactive line sits at0.95 scale and the active line at1 (braccato's
+   line scale), while each word pairs a dim base copy with an absolutely
+   positioned highlight copy that a masked swipe, glow, wobble and per-letter
+   wave animate via WAAPI (braccatoMotion.ts). */
+.Metro .line {
+  scale: 0.95;
+  transition:
+    opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.3s cubic-bezier(0.3, 0, 0.2, 1),
+    color 0.4s,
+    text-shadow 0.5s,
+    scale 0.166s ease;
+}
+.Metro .line.active {
+  scale: 1;
+}
+.Metro .line .bw {
+  display: inline-block;
+  white-space: pre;
+  position: relative;
+  transform: translateY(0);
+}
+.Metro .line.active .bw {
+  color: rgba(255, 255, 255, 0.32);
+}
+.Metro .line.active .bl {
+  display: inline-block;
+}
+.Metro .line.active .bwh {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  pointer-events: none;
+  /* Braccato's sweep mask: the box is 3 + fade word-widths wide, opaque to
+     2.5 widths (half a width past the word), then a 0.1-width soft edge; the
+     engine slides the box from a word-width before the word to its rest. */
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 calc(250% / 3.1),
+    #0000 calc(260% / 3.1)
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 calc(250% / 3.1),
+    #0000 calc(260% / 3.1)
+  );
+  -webkit-mask-size: 310% 100%;
+  mask-size: 310% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .Metro .line,
+  .Metro .line.active {
+    scale: 1;
+  }
 }
 .verse .follow {
   position: absolute;
@@ -516,9 +619,27 @@ footer.slim {
 .deck .times {
   display: flex;
   justify-content: space-between;
+  align-items: center;
 }
 .deck .times time:last-child {
   color: #b6afc4;
+}
+.lossless {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border: 1px solid #ffffff38;
+  border-radius: 100px;
+  font-size: 11.5px;
+  font-weight: 640;
+  letter-spacing: 0.3px;
+  color: #d9d2e6;
+}
+.lossless svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
 }
 .deck .progress input[type="range"]::-webkit-slider-runnable-track {
   background: linear-gradient(

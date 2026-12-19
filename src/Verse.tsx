@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { romanize, type Line } from "./lyrics";
 import { AmMotionController } from "./amMotion";
+import { SpicyMotionController } from "./spicyMotion";
+import { BraccatoMotionController } from "./braccatoMotion";
 const explicit = /\b(fuck\w*|shit\w*|bitch\w*|asshole|cunt|bastard|dick)\b/i;
 export function Verse({
   track,
@@ -24,6 +26,8 @@ export function Verse({
     [warning, warn] = useState("");
   let box = useRef<HTMLDivElement>(null);
   let am = useRef<AmMotionController | null>(null);
+  let sp = useRef<SpicyMotionController | null>(null);
+  let bc = useRef<BraccatoMotionController | null>(null);
   let lines = useMemo<Line[]>(
     () => track.lines?.filter((l: Line) => o.backing || !l.bg) || [],
     [track.lines, o.backing],
@@ -84,10 +88,40 @@ export function Verse({
     if (playing) am.current.release();
     else am.current.hold();
   });
+  // Spicy word animation (ported from beautiful-lyrics): springs + gradient.
+  useEffect(() => {
+    if (o.mode !== "Spicy" || !timed || !box.current) {
+      sp.current?.destroy();
+      return;
+    }
+    if (!sp.current) sp.current = new SpicyMotionController();
+    sp.current.sync(box.current, time * 1000);
+    if (playing) sp.current.release();
+    else sp.current.hold();
+  });
+  // Metro word animation (Braccato): masked swipe, glow, wobble, letter wave.
+  useEffect(() => {
+    if (o.mode !== "Metro" || !timed || !box.current) {
+      bc.current?.destroy();
+      return;
+    }
+    if (!bc.current) bc.current = new BraccatoMotionController();
+    bc.current.sync(
+      box.current,
+      time * 1000,
+      `${o.size}|${expanded}|${o.align}|${o.voices}`,
+    );
+    if (playing) bc.current.release();
+    else bc.current.hold();
+  });
   useEffect(
     () => () => {
       am.current?.destroy();
       am.current = null;
+      sp.current?.destroy();
+      sp.current = null;
+      bc.current?.destroy();
+      bc.current = null;
     },
     [],
   );
@@ -269,7 +303,7 @@ export function Verse({
                         </span>
                       );
                     })
-                  : on && l.words.length
+                  : o.mode === "Spicy" && on && l.words.length
                     ? l.words.map((w, j) => {
                         let frac = Math.min(
                             1,
@@ -283,6 +317,9 @@ export function Verse({
                         return (
                           <span
                             key={j}
+                            className="blw"
+                            data-t={w.t}
+                            data-e={w.e ?? ""}
                             style={{
                               filter: soft ? "blur(.65px)" : undefined,
                               textDecoration:
@@ -291,22 +328,63 @@ export function Verse({
                                   : undefined,
                             }}
                           >
-                            <span
-                              className={frac > 0 && frac < 1 ? "current" : ""}
-                              style={{ opacity: time >= w.t ? 1 : 0.45 }}
-                            >
-                              {w.text}
-                            </span>
+                            {w.text}
                           </span>
                         );
                       })
-                  : o.underline
-                    ? l.text
-                        .split(/(\s+)/)
-                        .map((w, j) =>
-                          explicit.test(w) ? <u key={j}>{w}</u> : w,
-                        )
-                    : l.text}
+                    : o.mode === "Metro" && on && l.words.length
+                      ? l.words.map((w, j) => {
+                          let frac = Math.min(
+                              1,
+                              Math.max(
+                                0,
+                                (time - w.t) / Math.max(0.02, w.e! - w.t),
+                              ),
+                            ),
+                            soft =
+                              o.soften &&
+                              w.e! - w.t > 1 &&
+                              frac > 0 &&
+                              frac < 1;
+                          let letters = Array.from(w.text);
+                          return (
+                            <span
+                              key={j}
+                              className="bw"
+                              data-t={w.t}
+                              data-e={w.e ?? ""}
+                              style={{
+                                filter: soft ? "blur(.65px)" : undefined,
+                                textDecoration:
+                                  o.underline && explicit.test(w.text)
+                                    ? "underline"
+                                    : undefined,
+                              }}
+                            >
+                              <span className="bwt">
+                                {letters.map((c, i) => (
+                                  <span className="bl" key={i}>
+                                    {c}
+                                  </span>
+                                ))}
+                              </span>
+                              <span className="bwh" aria-hidden="true">
+                                {letters.map((c, i) => (
+                                  <span className="bl" key={i}>
+                                    {c}
+                                  </span>
+                                ))}
+                              </span>
+                            </span>
+                          );
+                        })
+                      : o.underline
+                        ? l.text
+                            .split(/(\s+)/)
+                            .map((w, j) =>
+                              explicit.test(w) ? <u key={j}>{w}</u> : w,
+                            )
+                        : l.text}
                 {roman[i] && <small className="block">{roman[i]}</small>}
               </button>
             );
