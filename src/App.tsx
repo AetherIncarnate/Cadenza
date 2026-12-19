@@ -11,8 +11,8 @@ import {
   Volume2,
   VolumeX,
   Shuffle,
-  SkipBack,
-  SkipForward,
+  Rewind,
+  FastForward,
   Play,
   Pause,
   Repeat,
@@ -27,6 +27,8 @@ import {
   Minimize,
   FileAudio,
   Disc3,
+  Airplay,
+  MessageSquareQuote,
 } from "lucide-react";
 import { db, save, load, read, extensions } from "./media";
 import { client } from "./providers";
@@ -467,6 +469,103 @@ function Player({ rows }: any) {
   }
   const nav = ["Now Playing", "Library", "Playlists"];
   let duration = current.duration || 0;
+  const showUtility = page === nav[0] && !!current.id,
+    deckOn = showUtility && !expanded;
+  const seekBar = (
+    <input
+      type="range"
+      aria-label="Seek"
+      min={0}
+      step="0.01"
+      max={duration || 1}
+      value={Math.min(now, duration)}
+      style={{ "--pct": `${(100 * now) / (duration || 1)}%` } as any}
+      onChange={(e) => seek(+e.target.value)}
+    />
+  );
+  const volBar = (
+    <input
+      aria-label="Volume"
+      type="range"
+      min="0"
+      max="1"
+      step="0.01"
+      value={p.volume}
+      style={{ "--pct": p.volume * 100 + "%" } as any}
+      onChange={(e) => change({ volume: +e.target.value })}
+    />
+  );
+  const mute = (
+    <button
+      title={p.volume ? "Mute" : "Unmute"}
+      onClick={() => {
+        if (p.volume) lastVol.current = p.volume;
+        change({ volume: p.volume ? 0 : lastVol.current });
+      }}
+    >
+      {p.volume ? <Volume2 /> : <VolumeX />}
+    </button>
+  );
+  const transport = (
+    <div className="transport">
+      <button
+        className={p.shuffle ? "on" : ""}
+        title="Shuffle"
+        onClick={() => change({ shuffle: !p.shuffle })}
+      >
+        <Shuffle />
+      </button>
+      <div className="skip">
+        <button title="Previous" onClick={() => next(-1)}>
+          <Rewind fill="currentColor" />
+        </button>
+        <button
+          className="play"
+          title={playing ? "Pause" : "Play"}
+          onClick={(e) => {
+            if (e.detail < 2) current.id ? toggle() : dialog("Import music");
+          }}
+        >
+          {waiting ? (
+            <LoaderCircle className="animate-spin" />
+          ) : playing ? (
+            <Pause fill="currentColor" />
+          ) : (
+            <Play fill="currentColor" />
+          )}
+        </button>
+        <button title="Next" onClick={() => next()}>
+          <FastForward fill="currentColor" />
+        </button>
+      </div>
+      <button
+        title={"Repeat: " + ["off", "all", "one"][p.repeat]}
+        className={p.repeat ? "on" : ""}
+        onClick={() => change({ repeat: (p.repeat + 1) % 3 })}
+      >
+        {p.repeat === 2 ? <Repeat1 /> : <Repeat />}
+      </button>
+    </div>
+  );
+  const deck = (
+    <div className="deck">
+      <div className="progress">
+        {seekBar}
+        <div className="times">
+          <time>{clock(now)}</time>
+          <time>{duration ? "-" + clock(duration - now) : "--:--"}</time>
+        </div>
+      </div>
+      {transport}
+      <div className="volume">
+        {mute}
+        {volBar}
+        <span className="volhint" aria-hidden="true">
+          <Volume2 />
+        </span>
+      </div>
+    </div>
+  );
   return (
     <main
       className={`${only ? "only" : ""} ${hidden ? "hiddenbar" : ""} ${expanded ? "expanded" : ""}`}
@@ -582,7 +681,8 @@ function Player({ rows }: any) {
                 </>
               )}
             </div>
-          </section>
+          {!!current.id && !expanded && deck}
+        </section>
           {current.id ? (
             <Verse
               track={current}
@@ -695,111 +795,72 @@ function Player({ rows }: any) {
           </div>
         </section>
       )}
-      <footer>
-        <div className="progress">
-          <time>{clock(now)}</time>
-          <input
-            type="range"
-            aria-label="Seek"
-            min={0}
-            step="0.01"
-            max={duration || 1}
-            value={Math.min(now, duration)}
-            style={{ "--pct": `${(100 * now) / (duration || 1)}%` } as any}
-            onChange={(e) => seek(+e.target.value)}
-          />
-          <time>{clock(duration)}</time>
-        </div>
-        <div className="bar">
-          <div className="volume">
-            <button
-              title={p.volume ? "Mute" : "Unmute"}
-              onClick={() => {
-                if (p.volume) lastVol.current = p.volume;
-                change({ volume: p.volume ? 0 : lastVol.current });
-              }}
-            >
-              {p.volume ? <Volume2 /> : <VolumeX />}
+      <footer className={deckOn ? "slim" : ""}>
+        {showUtility && (
+          <div className="deckfoot">
+            <button title="Playback options" onClick={() => dialog("Playback")}>
+              <Airplay />
             </button>
-            <input
-              aria-label="Volume"
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={p.volume}
-              style={{ "--pct": p.volume * 100 + "%" } as any}
-              onChange={(e) => change({ volume: +e.target.value })}
-            />
+            <div>
+              <button
+                title={expanded ? "Exit full lyrics" : "Expand lyrics"}
+                className="on"
+                onClick={() => expand(!expanded)}
+              >
+                <MessageSquareQuote />
+              </button>
+              <button title="Queue" onClick={() => dialog("Queue")}>
+                <ListEnd />
+                {p.queue.length > 0 && <sup>{p.queue.length}</sup>}
+              </button>
+            </div>
           </div>
-          <div className="transport">
-            <button
-              className={p.shuffle ? "on" : ""}
-              title="Shuffle"
-              onClick={() => change({ shuffle: !p.shuffle })}
-            >
-              <Shuffle />
-            </button>
-            <button title="Previous" onClick={() => next(-1)}>
-              <SkipBack fill="currentColor" />
-            </button>
-            <button
-              className="play"
-              title={playing ? "Pause" : "Play"}
-              onClick={(e) => {
-                if (e.detail < 2)
-                  current.id ? toggle() : dialog("Import music");
-              }}
-            >
-              {waiting ? (
-                <LoaderCircle className="animate-spin" />
-              ) : playing ? (
-                <Pause fill="currentColor" />
-              ) : (
-                <Play fill="currentColor" />
-              )}
-            </button>
-            <button title="Next" onClick={() => next()}>
-              <SkipForward fill="currentColor" />
-            </button>
-            <button
-              title={"Repeat: " + ["off", "all", "one"][p.repeat]}
-              className={p.repeat ? "on" : ""}
-              onClick={() => change({ repeat: (p.repeat + 1) % 3 })}
-            >
-              {p.repeat === 2 ? <Repeat1 /> : <Repeat />}
-            </button>
-          </div>
-          <div className="extras">
-            <button
-              title="Playback options"
-              className={player.loop.length ? "on" : ""}
-              onClick={() => dialog("Playback")}
-            >
-              {p.speed}×
-            </button>
-            <button
-              className={player.sleep ? "on" : ""}
-              title="Sleep timer"
-              onClick={() => dialog("Sleep timer")}
-            >
-              <Timer />
-            </button>
-            <button title="Queue" onClick={() => dialog("Queue")}>
-              <ListEnd />
-              {p.queue.length > 0 && <sup>{p.queue.length}</sup>}
-            </button>
-            <button
-              title={only ? "Exit music-only" : "Music-only mode"}
-              onClick={() => {
-                go(nav[0]);
-                music(!only);
-              }}
-            >
-              {only ? <Minimize /> : <Maximize />}
-            </button>
-          </div>
-        </div>
+        )}
+        {!deckOn && (
+          <>
+            <div className="progress">
+              <time>{clock(now)}</time>
+              {seekBar}
+              <time>{clock(duration)}</time>
+            </div>
+            <div className="bar">
+              <div className="volume">
+                {mute}
+                {volBar}
+              </div>
+              {transport}
+              <div className="extras">
+                <button
+                  title="Playback options"
+                  className={player.loop.length ? "on" : ""}
+                  onClick={() => dialog("Playback")}
+                >
+                  {p.speed}×
+                </button>
+                <button
+                  className={player.sleep ? "on" : ""}
+                  title="Sleep timer"
+                  onClick={() => dialog("Sleep timer")}
+                >
+                  <Timer />
+                </button>
+                <button title="Queue" onClick={() => dialog("Queue")}>
+                  <ListEnd />
+                  {p.queue.length > 0 && <sup>{p.queue.length}</sup>}
+                </button>
+                <button
+                  title={only ? "Exit music-only" : "Music-only mode"}
+                  onClick={() => {
+                    go(nav[0]);
+                    music(!only);
+                  }}
+                >
+                  {only ? <Minimize /> : <Maximize />}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </footer>
       {modal && ready && (
         <Dialogs

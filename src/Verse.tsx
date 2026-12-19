@@ -5,7 +5,6 @@ import {
   Minimize2,
   SlidersHorizontal,
   FilePenLine,
-  MicVocal,
 } from "lucide-react";
 import { romanize, type Line } from "./lyrics";
 const explicit = /\b(fuck\w*|shit\w*|bitch\w*|asshole|cunt|bastard|dick)\b/i;
@@ -55,23 +54,50 @@ export function Verse({
   useEffect(() => {
     let el = box.current;
     if (!el || free || !timed) return;
-    const follow = () => {
+    let place = () => {
       let target = el.children[Math.max(0, active)] as HTMLElement;
-      if (target)
-        el.scrollTo({
-          top:
-            target.offsetTop +
+      return target
+        ? target.offsetTop +
             target.offsetHeight / 2 -
-            el.clientHeight * 0.455,
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "instant"
-            : "smooth",
-        });
+            el.clientHeight * 0.35
+        : null;
     };
-    follow();
-    let ro = new ResizeObserver(follow);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let still = place();
+      if (still != null) el.scrollTop = Math.max(0, still);
+      return;
+    }
+    let raf = 0,
+      alive = true,
+      cur = el.scrollTop,
+      vel = 0;
+    const step = () => {
+      if (!alive) return;
+      let goal = place();
+      if (goal == null) return;
+      let d = goal - cur;
+      if (Math.abs(d) < 0.4 && Math.abs(vel) < 0.4) {
+        el.scrollTop = goal;
+        return;
+      }
+      vel = (vel + d * 0.115) * 0.76;
+      cur += vel;
+      el.scrollTop = cur;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    let ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      cur = el.scrollTop;
+      vel = 0;
+      raf = requestAnimationFrame(step);
+    });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, [active, free, timed, o.size, expanded, roman]);
   const beat =
     playing && o.pulse && track.bpm
@@ -85,11 +111,9 @@ export function Verse({
   return (
     <section className={"verse " + o.mode}>
       <div className="versehead">
-        <h2>
-          <MicVocal size={20} />
-          Lyrics
-        </h2>
-        <div className="flex items-center gap-2">
+        <h2 className="sr-only">Lyrics</h2>
+        <span className="grabber" aria-hidden="true" />
+        <div className="verseactions">
           <button
             title="Find, edit or import lyrics"
             onClick={() => open("Lyrics")}
@@ -145,18 +169,18 @@ export function Verse({
         >
           {lines.map((l, i) => {
             let on =
-                timed &&
-                (i === active ||
-                  l.t === lines[active]?.t ||
-                  ((l.bg ||
-                    lines[active]?.bg ||
-                    (l.agent && l.agent !== lines[active]?.agent)) &&
-                    l.t! <= time &&
-                    time < l.e!)),
-              fade =
-                o.mode === "AM" &&
-                i === active - 1 &&
-                time - lines[active].t! < 0.65;
+              timed &&
+              (i === active ||
+                l.t === lines[active]?.t ||
+                ((l.bg ||
+                  lines[active]?.bg ||
+                  (l.agent && l.agent !== lines[active]?.agent)) &&
+                  l.t! <= time &&
+                  time < l.e!));
+            let dist = Math.abs(i - active),
+              lit = !timed || on,
+              op = lit ? 1 : dist <= 1 ? 0.52 : dist === 2 ? 0.38 : 0.28,
+              blur = lit || dist === 0 ? 0 : dist === 1 ? 2.5 : dist === 2 ? 4.5 : 6.5;
             let align =
               o.voices && ["v2", "v4"].includes(l.agent || "")
                 ? "right"
@@ -164,14 +188,11 @@ export function Verse({
             let style: any = {
               textAlign: align,
               transformOrigin: align,
-              transform: `scale(${on ? beat : 1})`,
-              opacity: !timed
-                ? 1
-                : on
-                  ? 1
-                  : fade
-                    ? 0.42 + 0.56 * (1 - (time - lines[active].t!) / 0.65)
-                    : undefined,
+              transform: on && beat !== 1 ? `scale(${beat})` : undefined,
+              opacity: op,
+              filter: blur
+                ? `blur(calc(var(--text) * ${blur}px))`
+                : undefined,
             };
             return (
               <button
