@@ -33,6 +33,7 @@ import { db, save, load, read, extensions } from "./media";
 import { client } from "./providers";
 import { usePlayer, clock } from "./player";
 import { Verse } from "./Verse";
+import { Glass } from "@samasante/liquid-glass";
 import Backdrop, { defaults } from "./Backdrop";
 import Dialogs from "./Dialogs";
 import art from "./afterglow.jpg";
@@ -546,27 +547,36 @@ function Player({ rows }: any) {
     </div>
   );
   const deck = (
-    <div className="deck">
-      <div className="progress">
-        {seekBar}
-        <div className="times">
-          <time>{clock(now)}</time>
-          <span className="lossless" aria-hidden="true">
-            <AudioLines />
-            Lossless
+    <Glass
+      className="glasspanel"
+      style={{
+        background: "rgba(255, 255, 255, 0.055)",
+        borderRadius: 26,
+        padding: "2px 14px 16px",
+      }}
+    >
+      <div className="deck">
+        <div className="progress">
+          {seekBar}
+          <div className="times">
+            <time>{clock(now)}</time>
+            <span className="lossless" aria-hidden="true">
+              <AudioLines />
+              Lossless
+            </span>
+            <time>{duration ? "-" + clock(duration - now) : "--:--"}</time>
+          </div>
+        </div>
+        {transport}
+        <div className="volume">
+          {mute}
+          {volBar}
+          <span className="volhint" aria-hidden="true">
+            <Volume2 />
           </span>
-          <time>{duration ? "-" + clock(duration - now) : "--:--"}</time>
         </div>
       </div>
-      {transport}
-      <div className="volume">
-        {mute}
-        {volBar}
-        <span className="volhint" aria-hidden="true">
-          <Volume2 />
-        </span>
-      </div>
-    </div>
+    </Glass>
   );
   return (
     <main
@@ -622,15 +632,24 @@ function Player({ rows }: any) {
               );
             })}
           </nav>
-          <div className="headeractions">
-            <button className="import" onClick={() => dialog("Import music")}>
-              <Plus />
-              <span>Import</span>
-            </button>
-            <button title="Settings" onClick={() => dialog("Settings")}>
-              <Settings />
-            </button>
-          </div>
+          <Glass
+            className="glasspill"
+            style={{
+              background: "rgba(255, 255, 255, 0.06)",
+              borderRadius: 100,
+              padding: "5px 7px",
+            }}
+          >
+            <div className="headeractions">
+              <button className="import" onClick={() => dialog("Import music")}>
+                <Plus />
+                <span>Import</span>
+              </button>
+              <button title="Settings" onClick={() => dialog("Settings")}>
+                <Settings />
+              </button>
+            </div>
+          </Glass>
         </header>
       ) : (
         <button
@@ -802,6 +821,14 @@ function Player({ rows }: any) {
       )}
       <footer className={deckOn ? "slim" : ""}>
         {showUtility && (
+          <Glass
+            className="glassfoot"
+            style={{
+              background: "rgba(255, 255, 255, 0.05)",
+              borderRadius: 18,
+              padding: "4px 8px",
+            }}
+          >
           <div className="deckfoot">
             <button title="Playback options" onClick={() => dialog("Playback")}>
               <Airplay />
@@ -820,6 +847,7 @@ function Player({ rows }: any) {
               </button>
             </div>
           </div>
+          </Glass>
         )}
         {!deckOn && (
           <>
