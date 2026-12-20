@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import {
   AudioLines,
   Maximize2,
@@ -10,6 +10,9 @@ import { romanize, type Line } from "./lyrics";
 import { AmMotionController } from "./amMotion";
 import { SpicyMotionController } from "./spicyMotion";
 import { BraccatoMotionController } from "./braccatoMotion";
+import { FillMotionController } from "./fillMotion";
+import { EmphasizeMotionController } from "./emphasizeMotion";
+import { Glass } from "@samasante/liquid-glass";
 const explicit = /\b(fuck\w*|shit\w*|bitch\w*|asshole|cunt|bastard|dick)\b/i;
 export function Verse({
   track,
@@ -28,6 +31,8 @@ export function Verse({
   let am = useRef<AmMotionController | null>(null);
   let sp = useRef<SpicyMotionController | null>(null);
   let bc = useRef<BraccatoMotionController | null>(null);
+  let fl = useRef<FillMotionController | null>(null);
+  let ez = useRef<EmphasizeMotionController | null>(null);
   let lines = useMemo<Line[]>(
     () => track.lines?.filter((l: Line) => o.backing || !l.bg) || [],
     [track.lines, o.backing],
@@ -68,8 +73,10 @@ export function Verse({
     if (box.current) box.current.scrollTop = 0;
   }, [lines]);
   // AM lyric animation engine (ported from am-lyrics): sync after every
-  // render so word wipes/springs track playback time and seeks.
-  useEffect(() => {
+  // render so word wipes/springs track playback time and seeks. Layout effect
+  // so freshly mounted words are posed before the browser paints (a passive
+  // effect would flash the default styles for a frame).
+  useLayoutEffect(() => {
     if (o.mode !== "AM" || !timed || !box.current) {
       am.current?.destroy();
       return;
@@ -89,7 +96,7 @@ export function Verse({
     else am.current.hold();
   });
   // Spicy word animation (ported from beautiful-lyrics): springs + gradient.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (o.mode !== "Spicy" || !timed || !box.current) {
       sp.current?.destroy();
       return;
@@ -100,7 +107,7 @@ export function Verse({
     else sp.current.hold();
   });
   // Metro word animation (Braccato): masked swipe, glow, wobble, letter wave.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (o.mode !== "Metro" || !timed || !box.current) {
       bc.current?.destroy();
       return;
@@ -114,6 +121,36 @@ export function Verse({
     if (playing) bc.current.release();
     else bc.current.hold();
   });
+  // Fill karaoke wipe (music-lyric-player port).
+  useLayoutEffect(() => {
+    if (o.mode !== "Fill" || !timed || !box.current) {
+      fl.current?.destroy();
+      return;
+    }
+    if (!fl.current) fl.current = new FillMotionController();
+    fl.current.sync(
+      box.current,
+      time * 1000,
+      `${o.size}|${expanded}|${o.align}|${o.voices}`,
+    );
+    if (playing) fl.current.release();
+    else fl.current.hold();
+  });
+  // Emphasize per-character pop (music-lyric-player port).
+  useLayoutEffect(() => {
+    if (o.mode !== "Emphasize" || !timed || !box.current) {
+      ez.current?.destroy();
+      return;
+    }
+    if (!ez.current) ez.current = new EmphasizeMotionController();
+    ez.current.sync(
+      box.current,
+      time * 1000,
+      `${o.size}|${expanded}|${o.align}|${o.voices}`,
+    );
+    if (playing) ez.current.release();
+    else ez.current.hold();
+  });
   useEffect(
     () => () => {
       am.current?.destroy();
@@ -122,6 +159,10 @@ export function Verse({
       sp.current = null;
       bc.current?.destroy();
       bc.current = null;
+      fl.current?.destroy();
+      fl.current = null;
+      ez.current?.destroy();
+      ez.current = null;
     },
     [],
   );
@@ -187,6 +228,14 @@ export function Verse({
       <div className="versehead">
         <h2 className="sr-only">Lyrics</h2>
         <span className="grabber" aria-hidden="true" />
+        <Glass
+          className="glassverse"
+          style={{
+            background: "rgba(255, 255, 255, 0.06)",
+            borderRadius: 12,
+            padding: "3px 4px",
+          }}
+        >
         <div className="verseactions">
           <button
             title="Find, edit or import lyrics"
@@ -207,6 +256,7 @@ export function Verse({
             {expanded ? <Minimize2 /> : <Maximize2 />}
           </button>
         </div>
+        </Glass>
       </div>
       {!lines.length ? (
         <div className="empty">
@@ -267,6 +317,8 @@ export function Verse({
                 }
                 style={style}
                 key={i}
+                data-lt={l.t ?? ""}
+                data-le={l.e ?? ""}
                 disabled={!timed}
                 onClick={() => {
                   manual(false);
@@ -378,6 +430,78 @@ export function Verse({
                             </span>
                           );
                         })
+                      : o.mode === "Fill" && on && l.words.length
+                        ? l.words.map((w, j) => {
+                            let frac = Math.min(
+                                1,
+                                Math.max(
+                                  0,
+                                  (time - w.t) / Math.max(0.02, w.e! - w.t),
+                                ),
+                              ),
+                              soft =
+                                o.soften &&
+                                w.e! - w.t > 1 &&
+                                frac > 0 &&
+                                frac < 1;
+                            return (
+                              <span
+                                key={j}
+                                className="fw"
+                                data-t={w.t}
+                                data-e={w.e ?? ""}
+                                style={{
+                                  filter: soft ? "blur(.65px)" : undefined,
+                                  textDecoration:
+                                    o.underline && explicit.test(w.text)
+                                      ? "underline"
+                                      : undefined,
+                                }}
+                              >
+                                <span className="fwt">{w.text}</span>
+                                <span className="fwa" aria-hidden="true">
+                                  {w.text}
+                                </span>
+                              </span>
+                            );
+                          })
+                      : o.mode === "Emphasize" && on && l.words.length
+                        ? l.words.map((w, j) => {
+                            let frac = Math.min(
+                                1,
+                                Math.max(
+                                  0,
+                                  (time - w.t) / Math.max(0.02, w.e! - w.t),
+                                ),
+                              ),
+                              soft =
+                                o.soften &&
+                                w.e! - w.t > 1 &&
+                                frac > 0 &&
+                                frac < 1;
+                            let letters = Array.from(w.text);
+                            return (
+                              <span
+                                key={j}
+                                className="ew"
+                                data-t={w.t}
+                                data-e={w.e ?? ""}
+                                style={{
+                                  filter: soft ? "blur(.65px)" : undefined,
+                                  textDecoration:
+                                    o.underline && explicit.test(w.text)
+                                      ? "underline"
+                                      : undefined,
+                                }}
+                              >
+                                {letters.map((c, i) => (
+                                  <span className="ec" key={i}>
+                                    {c}
+                                  </span>
+                                ))}
+                              </span>
+                            );
+                          })
                       : o.underline
                         ? l.text
                             .split(/(\s+)/)

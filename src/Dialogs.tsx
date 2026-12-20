@@ -883,7 +883,7 @@ export default function Dialogs({
         return (
           <>
             {t.id && link("Lyrics", FileMusic, "Find, import or edit lyrics")}
-            {pick("Lyrics behavior", "mode", ["Metro", "Spicy", "AM"])}
+            {pick("Lyrics behavior", "mode", ["Metro", "Spicy", "AM", "Fill", "Emphasize"])}
             {range("Text size", "size", 18, 52, 1)}
             {pick("Alignment", "align", ["left", "center", "right"])}
             {t.id && timing}

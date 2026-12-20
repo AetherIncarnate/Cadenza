@@ -224,7 +224,10 @@ nav .selected {
   --room: calc(var(--cover) + 300px);
   margin: auto;
   display: grid;
-  grid-template-columns: var(--cover) minmax(0, 1fr);
+  /* The player column gets a little air beyond the cover so the transport,
+     times and volume rows aren't cramped against its edges. */
+  grid-template-columns: calc(var(--cover) + clamp(20px, 2.6vw, 48px))
+    minmax(0, 1fr);
   width: min(91.3vw, 1480px);
   gap: clamp(34px, 5vw, 96px);
   height: var(--room);
@@ -238,7 +241,8 @@ nav .selected {
   min-width: 0;
 }
 .cover {
-  width: 100%;
+  width: min(100%, var(--cover));
+  margin-inline: auto;
   aspect-ratio: 1;
   object-fit: cover;
   display: block;
@@ -482,7 +486,10 @@ h1 {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 var(--gb) rgba(255, 255, 255, var(--go));
+  /* No text-shadow: with a transparent fill it would bleed through the glyph
+     interiors. drop-shadow rings the painted gradient glyphs instead. */
+  text-shadow: none;
+  filter: drop-shadow(0 0 var(--gb) rgba(255, 255, 255, var(--go)));
 }
 
 /* ——— Metro: Braccato word animation (better-lyrics/braccato, MIT) ———
@@ -517,7 +524,16 @@ h1 {
 }
 .Metro .line.active .bwh {
   position: absolute;
-  inset: 0;
+  /* Glow room: the mask box reaches past the glyphs on every side (the
+     original pads its sweep mask the same way) so the drop-shadow glow is
+     never sliced into a rectangle at the word's edges. */
+  --broom: calc(0.5em + 0.8rem);
+  top: calc(-1 * var(--broom));
+  left: calc(-1 * var(--broom));
+  right: auto;
+  bottom: calc(-1 * var(--broom));
+  box-sizing: content-box;
+  padding: var(--broom);
   color: #fff;
   pointer-events: none;
   /* Braccato's sweep mask: the box is 3 + fade word-widths wide, opaque to
@@ -537,9 +553,53 @@ h1 {
   mask-size: 310% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: 0 0;
-  mask-position: 0 0;
+  /* Hidden until the controller poses it (the highlight must never paint
+     fully lit before its swipe animation exists). */
+  -webkit-mask-position: -9999em 0;
+  mask-position: -9999em 0;
 }
+/* ── Liquid Glass wrappers (github.com/samasante/liquid-glass) ──
+   The Glass component draws the material; these rules seat each wrapper in
+   its layout: the header's third grid cell hugs the pills instead of
+   stretching the slab across the column. */
+.glasspill {
+  justify-self: end;
+}
+
+/* ── Fill: karaoke line-fill (music-lyric-player MaskAnimation port) ──
+   A dim base copy plus an active copy wearing a mask whose feathered edge
+   sweeps the word while the line's wipe front crosses it (the controller
+   sets the mask chrome; only the position animates). */
+.Fill .line .fw {
+  display: inline-block;
+  white-space: pre;
+  position: relative;
+}
+.Fill .line.active .fw .fwt {
+  color: rgba(255, 255, 255, 0.32);
+}
+.Fill .line.active .fw .fwa {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  pointer-events: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: -9999em 0;
+  mask-position: -9999em 0;
+}
+
+/* ── Emphasize: per-character pop + glow + float (music-lyric-player
+   EmphasizeAnimation port) — char spans carry the controller's
+   scale3d/translate3d/text-shadow keyframes. */
+.Emphasize .line .ew {
+  display: inline-block;
+  white-space: pre;
+}
+.Emphasize .line .ec {
+  display: inline-block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .Metro .line,
   .Metro .line.active {

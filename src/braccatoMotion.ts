@@ -175,13 +175,17 @@ export class BraccatoMotionController {
   private needsRebuild(entry: WordEntry, timeMs: number): boolean {
     if (!entry.anims.length) return true;
     const start = Number(entry.el.dataset.t) * 1000;
+    const end = Number(entry.el.dataset.e || entry.el.dataset.t) * 1000;
     const swipe = entry.anims[0];
-    const lead =
-      Math.max(0, Number(entry.el.dataset.e || entry.el.dataset.t) * 1000 - start) *
-      SWIPE_LEAD_RATIO;
+    const lead = Math.max(0, end - start) * SWIPE_LEAD_RATIO;
     const actual = Number(swipe.currentTime);
     if (!Number.isFinite(actual)) return true;
-    return Math.abs(actual - (timeMs - start + lead)) > 150;
+    // The swipe clamps at its duration once the word is sung; compare against
+    // the same clamped expectation or every later sync would see "drift" and
+    // rebuild forever (rebuilding every render is what blinked).
+    const swipeDurationMs = Math.max(0, end - start) * SWIPE_DURATION_RATIO;
+    const expected = Math.min(timeMs - start + lead, swipeDurationMs);
+    return Math.abs(actual - expected) > 150;
   }
 
   private build(entry: WordEntry, timeMs: number): void {
@@ -201,11 +205,15 @@ export class BraccatoMotionController {
       const swipeDurationMs = durationMs * SWIPE_DURATION_RATIO;
       // Box-left tracks the solid edge (edge − MASK_SOLID_WIDTHS): from just
       // left of the word at swipe start to a half-width past its end at swipe
-      // end, matching the original's sweepPlans rest (SWEEP_REST).
+      // end, matching the original's sweepPlans rest (SWEEP_REST). The
+      // highlight box carries padding for the glow, so positions add it back
+      // (mask-position resolves from the padded border box).
+      const room = parseFloat(getComputedStyle(hl).paddingLeft) || 0;
+      hl.style.width = `${width}px`;
       hl.style.maskSize = `${MASK_WIDTHS * width}px 100%`;
       (hl.style as any).webkitMaskSize = `${MASK_WIDTHS * width}px 100%`;
-      const from = `${(SWIPE_START_FROM - MASK_SOLID_WIDTHS) * width}px 0`;
-      const to = `${(SWIPE_START_TO - MASK_SOLID_WIDTHS) * width}px 0`;
+      const from = `${(SWIPE_START_FROM - MASK_SOLID_WIDTHS) * width + room}px 0`;
+      const to = `${(SWIPE_START_TO - MASK_SOLID_WIDTHS) * width + room}px 0`;
       const swipe = hl.animate(
         [
           { maskPosition: from, webkitMaskPosition: from },
