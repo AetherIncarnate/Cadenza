@@ -29,7 +29,7 @@ import {
   Airplay,
   MessageSquareQuote,
 } from "lucide-react";
-import { db, save, load, read, extensions } from "./media";
+import { db, save, load, read, enrich, extensions } from "./media";
 import { client } from "./providers";
 import { usePlayer, clock } from "./player";
 import { Verse } from "./Verse";
@@ -233,7 +233,6 @@ function Player({ rows }: any) {
       )
     )
       return false;
-    await save(t, true);
     replace([t, ...latest.current]);
     return true;
   }
@@ -248,31 +247,56 @@ function Player({ rows }: any) {
       failed = 0,
       dup = 0,
       first = "";
-    for (let file of all) {
-      notify(`Reading ${file.name}…`);
-      try {
-        if (
-          !file.size ||
-          (!p.all &&
-            !file.type.startsWith("audio/") &&
-            !extensions
-              .split(",")
-              .some((ext) => file.name.toLowerCase().endsWith(ext)))
-        )
-          throw Error();
-        let r = await read(file);
-        if (await add(r)) {
+    const pending: Promise<unknown>[] = [];
+    let next = 0;
+    // The visible part of an import is just the fingerprint: the row appears
+    // and plays right away. Tag parsing, artwork and the IndexedDB file write
+    // run in the background (a few files at a time for multi-file drops) so a
+    // slow format or a big file never holds up the Library.
+    const worker = async () => {
+      while (next < all.length) {
+        const file = all[next++];
+        notify(`Reading ${file.name}…`);
+        try {
+          if (
+            !file.size ||
+            (!p.all &&
+              !file.type.startsWith("audio/") &&
+              !extensions
+                .split(",")
+                .some((ext) => file.name.toLowerCase().endsWith(ext)))
+          )
+            throw Error();
+          let r = await read(file);
+          if (!(await add(r))) {
+            dup++;
+            continue;
+          }
           first ||= r.id;
           count++;
-        } else dup++;
-      } catch {
-        failed++;
+          pending.push(save(r, true));
+          pending.push(
+            (async () => {
+              await enrich(r);
+              // The row may have been removed while tags were parsing.
+              if (!latest.current.some((x) => x.id === r.id)) return;
+              await save(r, false, true);
+              replace(latest.current.map((x) => (x.id === r.id ? { ...r } : x)));
+            })(),
+          );
+        } catch {
+          failed++;
+        }
       }
-    }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(4, all.length) }, () => worker()),
+    );
     if (first && !player.playing) {
       player.auto.current = false;
       change({ id: first });
     }
+    await Promise.allSettled(pending);
     notify(
       `${count} imported${dup ? " · " + dup + " duplicates skipped" : ""}${failed ? " · " + failed + " failed — check files and storage" : ""}`,
     );

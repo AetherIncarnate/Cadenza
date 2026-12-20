@@ -58,6 +58,14 @@ export async function load() {
         inline instanceof Blob ? inline : (await d.get("media", r.id))?.file;
       r.art = oldArt || (await d.get("media", "art:" + r.id))?.art;
       delete r.sample;
+      // Legacy advanced-LRC saves stored the v1–v4 verse tag as a speaker
+      // agent; it is alignment (v1/v3 left, v2/v4 right), never a label.
+      for (let l of r.lines || []) {
+        if (l.agent && /^v[1-4]$/i.test(l.agent)) {
+          l.align = /^v[24]$/i.test(l.agent) ? "right" : "left";
+          delete l.agent;
+        }
+      }
       if (inline instanceof Blob || oldArt) {
         delete r.blob;
         delete r.audio;
@@ -187,7 +195,9 @@ async function fingerprint(file: File) {
 }
 export async function read(file: File) {
   let [first, ...rest] = file.name.replace(/\.[^.]+$/, "").split(" - ");
-  let t: any = {
+  // Fast phase: identity only, so the row can appear and play immediately.
+  // Tags and artwork are filled in later by enrich().
+  return {
     id: crypto.randomUUID(),
     file,
     title: rest.length ? rest.join(" - ") : first,
@@ -195,8 +205,11 @@ export async function read(file: File) {
     added: Date.now(),
     fingerprint: await fingerprint(file),
   };
+}
+/** Background phase: parse tags + artwork into a track built by read(). */
+export async function enrich(t: any) {
   try {
-    let { common: c, format } = await parseBlob(file);
+    let { common: c, format } = await parseBlob(t.file);
     Object.assign(t, {
       title: c.title || t.title,
       artist: c.artist || t.artist,
@@ -215,7 +228,6 @@ export async function read(file: File) {
   } catch {
     t.warning = "Metadata unavailable";
   }
-  return t;
 }
 export function wav(b: AudioBuffer) {
   let n = b.numberOfChannels,
