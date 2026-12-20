@@ -440,13 +440,23 @@ h1 {
   padding: clamp(11px, 1.9vh, 22px) 0;
   transition:
     opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1),
-    filter 0.55s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.3s cubic-bezier(0.3, 0, 0.2, 1),
     color 0.4s,
     text-shadow 0.5s;
 }
+/* The falloff blur rides an inner wrapper, never .line itself: Safari
+   rasterizes a filtered element's texture and then applies that element's
+   own transform (Metro's scale: 0.95) at composite time, which turns the
+   blur into visible blocks. A filter on a child is painted into the
+   ancestor's buffer at the final raster scale instead. */
+.line .lbody {
+  display: block;
+  transition: filter 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .line:hover:not(:disabled):not(.active) {
   opacity: 0.9 !important;
+}
+.line:hover:not(:disabled):not(.active) .lbody {
   filter: blur(0) !important;
 }
 .line.active {
@@ -457,8 +467,15 @@ h1 {
 @keyframes lyric-in {
   from {
     opacity: 0.4;
-    filter: blur(6px);
     transform: translateY(0.1em) scale(0.988);
+  }
+}
+.line.active .lbody {
+  animation: lyric-in-blur 0.7s cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+@keyframes lyric-in-blur {
+  from {
+    filter: blur(6px);
   }
 }
 .line.backing,
@@ -501,7 +518,6 @@ h1 {
   scale: 0.95;
   transition:
     opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1),
-    filter 0.55s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.3s cubic-bezier(0.3, 0, 0.2, 1),
     color 0.4s,
     text-shadow 0.5s,
@@ -1529,7 +1545,8 @@ textarea {
     transition: none !important;
     scroll-behavior: auto !important;
   }
-  .line {
+  .line,
+  .line .lbody {
     animation: none !important;
   }
 }
