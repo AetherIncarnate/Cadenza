@@ -306,9 +306,6 @@ export function Verse({
               transformOrigin: align,
               transform: on && beat !== 1 ? `scale(${beat})` : undefined,
               opacity: op,
-              filter: blur
-                ? `blur(calc(var(--text) * ${blur}px))`
-                : undefined,
             };
             return (
               <button
@@ -325,66 +322,16 @@ export function Verse({
                   seek(l.t! - (track.offset || 0));
                 }}
               >
-                {o.voices && l.agent && <small>{l.agent} </small>}
-                {o.mode === "AM" && l.words.length
-                  ? l.words.map((w, j) => {
-                      let frac = Math.min(
-                          1,
-                          Math.max(
-                            0,
-                            (time - w.t) / Math.max(0.02, w.e! - w.t),
-                          ),
-                        ),
-                        soft =
-                          o.soften && w.e! - w.t > 1 && frac > 0 && frac < 1;
-                      return (
-                        <span
-                          key={j}
-                          className="amword"
-                          data-t={w.t}
-                          data-e={w.e ?? ""}
-                          style={{
-                            filter: soft ? "blur(.65px)" : undefined,
-                            textDecoration:
-                              o.underline && explicit.test(w.text)
-                                ? "underline"
-                                : undefined,
-                          }}
-                        >
-                          {w.text}
-                        </span>
-                      );
-                    })
-                  : o.mode === "Spicy" && on && l.words.length
-                    ? l.words.map((w, j) => {
-                        let frac = Math.min(
-                            1,
-                            Math.max(
-                              0,
-                              (time - w.t) / Math.max(0.02, w.e! - w.t),
-                            ),
-                          ),
-                          soft =
-                            o.soften && w.e! - w.t > 1 && frac > 0 && frac < 1;
-                        return (
-                          <span
-                            key={j}
-                            className="blw"
-                            data-t={w.t}
-                            data-e={w.e ?? ""}
-                            style={{
-                              filter: soft ? "blur(.65px)" : undefined,
-                              textDecoration:
-                                o.underline && explicit.test(w.text)
-                                  ? "underline"
-                                  : undefined,
-                            }}
-                          >
-                            {w.text}
-                          </span>
-                        );
-                      })
-                    : o.mode === "Metro" && on && l.words.length
+                <span
+                  className="lbody"
+                  style={{
+                    filter: blur
+                      ? `blur(calc(var(--text) * ${blur}px))`
+                      : undefined,
+                  }}
+                >
+                    {o.voices && l.agent && <small>{l.agent} </small>}
+                    {o.mode === "AM" && l.words.length
                       ? l.words.map((w, j) => {
                           let frac = Math.min(
                               1,
@@ -394,15 +341,11 @@ export function Verse({
                               ),
                             ),
                             soft =
-                              o.soften &&
-                              w.e! - w.t > 1 &&
-                              frac > 0 &&
-                              frac < 1;
-                          let letters = Array.from(w.text);
+                              o.soften && w.e! - w.t > 1 && frac > 0 && frac < 1;
                           return (
                             <span
                               key={j}
-                              className="bw"
+                              className="amword"
                               data-t={w.t}
                               data-e={w.e ?? ""}
                               style={{
@@ -413,24 +356,11 @@ export function Verse({
                                     : undefined,
                               }}
                             >
-                              <span className="bwt">
-                                {letters.map((c, i) => (
-                                  <span className="bl" key={i}>
-                                    {c}
-                                  </span>
-                                ))}
-                              </span>
-                              <span className="bwh" aria-hidden="true">
-                                {letters.map((c, i) => (
-                                  <span className="bl" key={i}>
-                                    {c}
-                                  </span>
-                                ))}
-                              </span>
+                              {w.text}
                             </span>
                           );
                         })
-                      : o.mode === "Fill" && on && l.words.length
+                      : o.mode === "Spicy" && on && l.words.length
                         ? l.words.map((w, j) => {
                             let frac = Math.min(
                                 1,
@@ -440,14 +370,11 @@ export function Verse({
                                 ),
                               ),
                               soft =
-                                o.soften &&
-                                w.e! - w.t > 1 &&
-                                frac > 0 &&
-                                frac < 1;
+                                o.soften && w.e! - w.t > 1 && frac > 0 && frac < 1;
                             return (
                               <span
                                 key={j}
-                                className="fw"
+                                className="blw"
                                 data-t={w.t}
                                 data-e={w.e ?? ""}
                                 style={{
@@ -458,58 +385,137 @@ export function Verse({
                                       : undefined,
                                 }}
                               >
-                                <span className="fwt">{w.text}</span>
-                                <span className="fwa" aria-hidden="true">
-                                  {w.text}
-                                </span>
+                                {w.text}
                               </span>
                             );
                           })
-                      : o.mode === "Emphasize" && on && l.words.length
-                        ? l.words.map((w, j) => {
-                            let frac = Math.min(
-                                1,
-                                Math.max(
-                                  0,
-                                  (time - w.t) / Math.max(0.02, w.e! - w.t),
+                        : o.mode === "Metro" && on && l.words.length
+                          ? l.words.map((w, j) => {
+                              let frac = Math.min(
+                                  1,
+                                  Math.max(
+                                    0,
+                                    (time - w.t) / Math.max(0.02, w.e! - w.t),
+                                  ),
                                 ),
-                              ),
-                              soft =
-                                o.soften &&
-                                w.e! - w.t > 1 &&
-                                frac > 0 &&
-                                frac < 1;
-                            let letters = Array.from(w.text);
-                            return (
-                              <span
-                                key={j}
-                                className="ew"
-                                data-t={w.t}
-                                data-e={w.e ?? ""}
-                                style={{
-                                  filter: soft ? "blur(.65px)" : undefined,
-                                  textDecoration:
-                                    o.underline && explicit.test(w.text)
-                                      ? "underline"
-                                      : undefined,
-                                }}
-                              >
-                                {letters.map((c, i) => (
-                                  <span className="ec" key={i}>
-                                    {c}
+                                soft =
+                                  o.soften &&
+                                  w.e! - w.t > 1 &&
+                                  frac > 0 &&
+                                  frac < 1;
+                              let letters = Array.from(w.text);
+                              return (
+                                <span
+                                  key={j}
+                                  className="bw"
+                                  data-t={w.t}
+                                  data-e={w.e ?? ""}
+                                  style={{
+                                    filter: soft ? "blur(.65px)" : undefined,
+                                    textDecoration:
+                                      o.underline && explicit.test(w.text)
+                                        ? "underline"
+                                        : undefined,
+                                  }}
+                                >
+                                  <span className="bwt">
+                                    {letters.map((c, i) => (
+                                      <span className="bl" key={i}>
+                                        {c}
+                                      </span>
+                                    ))}
                                   </span>
-                                ))}
-                              </span>
-                            );
-                          })
-                      : o.underline
-                        ? l.text
-                            .split(/(\s+)/)
-                            .map((w, j) =>
-                              explicit.test(w) ? <u key={j}>{w}</u> : w,
-                            )
-                        : l.text}
-                {roman[i] && <small className="block">{roman[i]}</small>}
+                                  <span className="bwh" aria-hidden="true">
+                                    {letters.map((c, i) => (
+                                      <span className="bl" key={i}>
+                                        {c}
+                                      </span>
+                                    ))}
+                                  </span>
+                                </span>
+                              );
+                            })
+                          : o.mode === "Fill" && on && l.words.length
+                            ? l.words.map((w, j) => {
+                                let frac = Math.min(
+                                    1,
+                                    Math.max(
+                                      0,
+                                      (time - w.t) / Math.max(0.02, w.e! - w.t),
+                                    ),
+                                  ),
+                                  soft =
+                                    o.soften &&
+                                    w.e! - w.t > 1 &&
+                                    frac > 0 &&
+                                    frac < 1;
+                                return (
+                                  <span
+                                    key={j}
+                                    className="fw"
+                                    data-t={w.t}
+                                    data-e={w.e ?? ""}
+                                    style={{
+                                      filter: soft ? "blur(.65px)" : undefined,
+                                      textDecoration:
+                                        o.underline && explicit.test(w.text)
+                                          ? "underline"
+                                          : undefined,
+                                    }}
+                                  >
+                                    <span className="fwt">{w.text}</span>
+                                    <span className="fwa" aria-hidden="true">
+                                      {w.text}
+                                    </span>
+                                  </span>
+                                );
+                              })
+                          : o.mode === "Emphasize" && on && l.words.length
+                            ? l.words.map((w, j) => {
+                                let frac = Math.min(
+                                    1,
+                                    Math.max(
+                                      0,
+                                      (time - w.t) / Math.max(0.02, w.e! - w.t),
+                                    ),
+                                  ),
+                                  soft =
+                                    o.soften &&
+                                    w.e! - w.t > 1 &&
+                                    frac > 0 &&
+                                    frac < 1;
+                                let letters = Array.from(w.text);
+                                return (
+                                  <span
+                                    key={j}
+                                    className="ew"
+                                    data-t={w.t}
+                                    data-e={w.e ?? ""}
+                                    style={{
+                                      filter: soft ? "blur(.65px)" : undefined,
+                                      textDecoration:
+                                        o.underline && explicit.test(w.text)
+                                          ? "underline"
+                                          : undefined,
+                                    }}
+                                  >
+                                    {letters.map((c, i) => (
+                                      <span className="ec" key={i}>
+                                        {c}
+                                      </span>
+                                    ))}
+                                  </span>
+                                );
+                              })
+                          : o.underline
+                            ? l.text
+                                .split(/(\s+)/)
+                                .map((w, j) =>
+                                  explicit.test(w) ? <u key={j}>{w}</u> : w,
+                                )
+                            : l.text}
+                    {roman[i] && <small className="block">{roman[i]}</small>}
+                </span>
               </button>
             );
           })}
