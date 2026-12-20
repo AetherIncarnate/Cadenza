@@ -201,6 +201,8 @@ export class BraccatoMotionController {
     const hl = el.querySelector<HTMLElement>(".bwh");
     const width = el.offsetWidth;
     if (hl && width > 0) {
+      // The glow rides the unmasked wrapper so the sweep mask can't slice it.
+      const glowTarget = el.querySelector<HTMLElement>(".bwo") || hl;
       const swipeLeadMs = durationMs * SWIPE_LEAD_RATIO;
       const swipeDurationMs = durationMs * SWIPE_DURATION_RATIO;
       // Box-left tracks the solid edge (edge − MASK_SOLID_WIDTHS): from just
@@ -232,7 +234,7 @@ export class BraccatoMotionController {
         durationMs * GLOW_DURATION_RATIO,
         GLOW_MIN_MS,
       );
-      const glow = hl.animate(
+      const glow = glowTarget.animate(
         [
           { filter: `drop-shadow(0 0 ${GLOW_RADIUS_REM}rem ${GLOW_COLOR})` },
           { filter: `drop-shadow(0 0 0rem ${GLOW_COLOR})` },

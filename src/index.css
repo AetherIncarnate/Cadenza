@@ -538,6 +538,15 @@ h1 {
 .Metro .line.active .bl {
   display: inline-block;
 }
+.Metro .line .bwo {
+  /* Glow wrapper: the drop-shadow filter must sit ABOVE the sweep mask
+     (filter applies before mask on the same element, which slices the halo
+     into a rectangle at the sweep edge). The wrapper holds no mask, so the
+     halo of lit glyphs fades out organically past the sweep front. */
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .Metro .line.active .bwh {
   position: absolute;
   /* Glow room: the mask box reaches past the glyphs on every side (the

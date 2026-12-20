@@ -297,10 +297,7 @@ export function Verse({
               lit = !timed || on,
               op = lit ? 1 : dist <= 1 ? 0.52 : dist === 2 ? 0.38 : 0.28,
               blur = lit || dist === 0 ? 0 : dist === 1 ? 2.5 : dist === 2 ? 4.5 : 6.5;
-            let align =
-              o.voices && ["v2", "v4"].includes(l.agent || "")
-                ? "right"
-                : o.align;
+            let align = l.align || o.align;
             let style: any = {
               textAlign: align,
               transformOrigin: align,
@@ -425,12 +422,14 @@ export function Verse({
                                       </span>
                                     ))}
                                   </span>
-                                  <span className="bwh" aria-hidden="true">
-                                    {letters.map((c, i) => (
-                                      <span className="bl" key={i}>
-                                        {c}
-                                      </span>
-                                    ))}
+                                  <span className="bwo" aria-hidden="true">
+                                    <span className="bwh">
+                                      {letters.map((c, i) => (
+                                        <span className="bl" key={i}>
+                                          {c}
+                                        </span>
+                                      ))}
+                                    </span>
                                   </span>
                                 </span>
                               );

@@ -7,6 +7,9 @@ export type Line = {
   text: string;
   words: Word[];
   agent?: string;
+  /** Advanced/pro LRC verse tags (v1–v4) become layout, never a label:
+   * v1/v3 left, v2/v4 right. Overrides the global align when present. */
+  align?: "left" | "center" | "right";
   bg?: boolean;
 };
 function sec(s: string | null) {
@@ -19,9 +22,17 @@ function sec(s: string | null) {
     .reduce((a, x) => a * 60 + Number(x), 0);
 }
 function flags(text: string) {
-  const agent = text.match(/\{agent:([^}]+)\}|(?:^|\s)(v[1-4]):/i);
+  const agent = text.match(/\{agent:([^}]+)\}/);
+  // "v1:"–"v4:" verse tags mark left/right voices in advanced LRC files.
+  // They are alignment, not speaker names — never render them as text.
+  const verse = text.match(/^\s*v([1-4]):/i);
   return {
-    agent: agent?.[1] || agent?.[2],
+    agent: agent?.[1],
+    align: verse
+      ? verse[1] === "2" || verse[1] === "4"
+        ? ("right" as const)
+        : ("left" as const)
+      : undefined,
     bg: /\{bg\}/i.test(text),
     text: text.replace(/\{agent:[^}]+\}|\{bg\}|^\s*v[1-4]:/gi, "").trim(),
   };
@@ -97,7 +108,7 @@ function ttml(xml: Document) {
 export function normalize(lines: Line[], duration?: number) {
   let seen = new Set();
   let out = lines.filter((l) => {
-    let k = [l.t, l.text, l.agent, !!l.bg].join("|");
+    let k = [l.t, l.text, l.agent, l.align, !!l.bg].join("|");
     if (!l.text?.trim() || seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -288,7 +299,13 @@ export function serialize(lines: Line[], txt = false) {
     .map(
       (l) =>
         (!txt && l.t !== null ? "[" + stamp(l.t) + "]" : "") +
-        (l.agent ? `{agent:${l.agent}}` : "") +
+        (l.agent
+          ? `{agent:${l.agent}}`
+          : l.align === "right"
+            ? "v2:"
+            : l.align === "left"
+              ? "v1:"
+              : "") +
         (l.bg ? "{bg}" : "") +
         (!txt && l.words.length
           ? l.words
